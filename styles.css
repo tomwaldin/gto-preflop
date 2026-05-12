@@ -1,0 +1,103 @@
+* {
+  box-sizing: border-box;
+}
+body {
+  margin: 0;
+  font-family: Inter, system-ui, sans-serif;
+  background: #040916;
+  color: #f3f4f6;
+}
+main {
+  max-width: 960px;
+  margin: 0 auto;
+  padding: 24px;
+}
+h1 {
+  margin-bottom: 12px;
+}
+.panel {
+  background: rgba(255,255,255,0.04);
+  border: 1px solid rgba(255,255,255,0.08);
+  border-radius: 16px;
+  padding: 18px;
+  margin-bottom: 18px;
+}
+label {
+  display: block;
+  margin-bottom: 12px;
+}
+select, input[type="file"] {
+  margin-top: 6px;
+  width: 100%;
+  padding: 10px 12px;
+  border-radius: 10px;
+  border: 1px solid rgba(255,255,255,0.16);
+  background: rgba(255,255,255,0.08);
+  color: #f8fafc;
+}
+.card-row {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 12px;
+}
+.actions {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(120px, 1fr));
+  gap: 12px;
+}
+button {
+  appearance: none;
+  border: none;
+  border-radius: 12px;
+  padding: 14px 18px;
+  font-weight: 600;
+  cursor: pointer;
+  background: #2563eb;
+  color: white;
+  transition: transform 0.1s ease, background 0.15s ease;
+}
+button:hover:not(:disabled) {
+  transform: translateY(-1px);
+}
+button:disabled {
+  opacity: 0.35;
+  cursor: not-allowed;
+}
+.results {
+  min-height: 220px;
+}
+#resultMessage {
+  margin-bottom: 14px;
+}
+.range-table, .ev-table {
+  width: 100%;
+  border-collapse: collapse;
+  margin-top: 14px;
+}
+.range-table th, .range-table td, .ev-table th, .ev-table td {
+  border: 1px solid rgba(255,255,255,0.1);
+  padding: 10px;
+  text-align: left;
+}
+.range-table th, .ev-table th {
+  background: rgba(255,255,255,0.08);
+}
+.hint {
+  font-size: 0.93rem;
+  color: #cbd5e1;
+  margin-top: 0;
+}
+.status-badge {
+  display: inline-flex;
+  gap: 8px;
+  flex-wrap: wrap;
+  margin-top: 8px;
+}
+.badge {
+  border-radius: 999px;
+  padding: 5px 12px;
+  font-size: 0.85rem;
+}
+.badge.correct { background: #16a34a; }
+.badge.mistake { background: #eab308; }
+.badge.blunder { background: #dc2626; }

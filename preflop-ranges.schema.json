@@ -1,0 +1,99 @@
+{
+  "$schema": "http://json-schema.org/draft-07/schema#",
+  "title": "Preflop Range Dataset",
+  "type": "object",
+  "properties": {
+    "schemaVersion": {
+      "type": "string",
+      "const": "1.0-ranges-only"
+    },
+    "tableFormat": { "type": "string" },
+    "stackDepth": { "type": "string" },
+    "source": {
+      "type": "object",
+      "properties": {
+        "name": { "type": "string" },
+        "author": { "type": "string" },
+        "url": { "type": "string", "format": "uri" },
+        "retrieved": { "type": "string" },
+        "type": { "type": "string" }
+      },
+      "required": ["name", "author", "url", "retrieved", "type"]
+    },
+    "coverage": {
+      "type": "object",
+      "properties": {
+        "situationsIncluded": {
+          "type": "array",
+          "items": { "type": "string" }
+        },
+        "situationsNotIncluded": {
+          "type": "array",
+          "items": { "type": "string" }
+        },
+        "evDataAvailable": { "type": "boolean" },
+        "evNote": { "type": "string" }
+      },
+      "required": ["situationsIncluded", "situationsNotIncluded", "evDataAvailable"]
+    },
+    "positions": {
+      "type": "array",
+      "items": { "type": "string" }
+    },
+    "situations": {
+      "type": "array",
+      "items": {
+        "type": "object",
+        "properties": {
+          "id": { "type": "string" },
+          "description": { "type": "string" },
+          "position": { "type": "string" },
+          "allowedActions": {
+            "type": "array",
+            "items": {
+              "type": "string",
+              "enum": ["fold", "call", "raise", "allin"]
+            }
+          }
+        },
+        "required": ["id", "description", "position", "allowedActions"]
+      }
+    },
+    "entries": {
+      "type": "array",
+      "items": {
+        "type": "object",
+        "properties": {
+          "position": { "type": "string" },
+          "situation": { "type": "string" },
+          "hand": { "type": "string" },
+          "rangeTable": {
+            "type": "object",
+            "additionalProperties": {
+              "type": ["string", "array"]
+            }
+          },
+          "decisions": {
+            "type": "array",
+            "items": {
+              "type": "object",
+              "properties": {
+                "action": {
+                  "type": "string",
+                  "enum": ["fold", "call", "raise", "allin"]
+                },
+                "label": {
+                  "type": "string",
+                  "enum": ["correct", "mistake", "unknown"]
+                }
+              },
+              "required": ["action", "label"]
+            }
+          }
+        },
+        "required": ["position", "situation", "hand", "decisions"]
+      }
+    }
+  },
+  "required": ["schemaVersion", "source", "coverage", "positions", "situations", "entries"]
+}

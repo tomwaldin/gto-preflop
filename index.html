@@ -1,0 +1,69 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>GTO Preflop Trainer</title>
+  <link rel="stylesheet" href="styles.css" />
+</head>
+<body>
+  <main>
+    <h1>GTO Preflop Trainer</h1>
+    <p>Load your preflop ranges JSON file, choose a position and situation, then select an answer. The app will display the relevant range and expected EV over 100 hands.</p>
+
+    <section class="panel">
+      <h2>1. Load preflop ranges</h2>
+      <input type="file" id="rangesFile" accept="application/json" />
+      <div id="loadStatus">No ranges file loaded.</div>
+    </section>
+
+    <section class="panel">
+      <h2>2. Select situation</h2>
+      <label>
+        Position
+        <select id="position"></select>
+      </label>
+      <label>
+        Situation
+        <select id="situation"></select>
+      </label>
+    </section>
+
+    <section class="panel">
+      <h2>3. Choose hole cards</h2>
+      <div class="card-row">
+        <label>
+          Card 1 Rank
+          <select id="rank1"></select>
+        </label>
+        <label>
+          Card 1 Suit
+          <select id="suit1">
+            <option value="s">Suited</option>
+            <option value="o">Offsuit</option>
+          </select>
+        </label>
+        <label>
+          Card 2 Rank
+          <select id="rank2"></select>
+        </label>
+      </div>
+      <p class="hint">Note: Suited notation injects "s" only when rank1 & rank2 are unordered. The app normalizes hand codes like AKs, AKo, 77.</p>
+    </section>
+
+    <section class="panel">
+      <h2>4. Answer</h2>
+      <div id="actions" class="actions"></div>
+    </section>
+
+    <section class="panel results">
+      <h2>Result</h2>
+      <div id="resultMessage">Choose a card and action after loading the ranges file.</div>
+      <div id="rangeInfo"></div>
+      <div id="evTable"></div>
+    </section>
+  </main>
+
+  <script src="app.js"></script>
+</body>
+</html>
