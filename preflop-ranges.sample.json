@@ -1,0 +1,33 @@
+{
+  "schemaVersion": "1.0-ranges-only",
+  "tableFormat": "8-handed cash",
+  "stackDepth": "100bb",
+  "source": {
+    "name": "PokerCoaching.com Full Ring (8-max) 100bb preflop charts",
+    "author": "Jonathan Little / PokerCoaching.com",
+    "url": "https://pokercoaching.com/preflop-charts",
+    "retrieved": "2026-05-12",
+    "type": "Simplified implementable GTO ranges (not raw solver mixes)"
+  },
+  "coverage": {
+    "situationsIncluded": ["utg-open"],
+    "situationsNotIncluded": ["BB defense vs each opener"],
+    "evDataAvailable": false,
+    "evNote": "Source publishes hand-action mappings only, no per-hand EV figures."
+  },
+  "entries": [
+    {
+      "position": "UTG",
+      "situation": "utg-open",
+      "hand": "AKs",
+      "rangeTable": {
+        "openRange": ["77+", "A3s+", "K9s+", "QTs+", "JTs", "T9s", "AQo+", "KQo"],
+        "notes": "Source: PokerCoaching.com 8-max Full Ring 100bb preflop chart (Jonathan Little). Raise-first-in range."
+      },
+      "decisions": [
+        { "action": "raise", "label": "correct" },
+        { "action": "fold", "label": "mistake" }
+      ]
+    }
+  ]
+}

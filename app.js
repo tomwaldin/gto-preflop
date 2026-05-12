@@ -1,73 +1,107 @@
-const positionSelect = document.getElementById('position');
-const situationSelect = document.getElementById('situation');
-const rank1Select = document.getElementById('rank1');
-const rank2Select = document.getElementById('rank2');
-const suit1Select = document.getElementById('suit1');
 const actionsContainer = document.getElementById('actions');
 const loadStatus = document.getElementById('loadStatus');
 const resultMessage = document.getElementById('resultMessage');
 const rangeInfo = document.getElementById('rangeInfo');
 const evTable = document.getElementById('evTable');
 const rangesFileInput = document.getElementById('rangesFile');
+const nextCardButton = document.getElementById('nextCard');
+const reloadButton = document.getElementById('reloadDataset');
+const currentPosition = document.getElementById('currentPosition');
+const currentSituation = document.getElementById('currentSituation');
+const currentHand = document.getElementById('currentHand');
+const datasetSummary = document.getElementById('datasetSummary');
 
 let rangeData = null;
-const actions = ['fold', 'call', 'raise', 'allin'];
-const ranks = ['A','K','Q','J','T','9','8','7','6','5','4','3','2'];
-const suitLabels = { s: 'Suited', o: 'Offsuit' };
+let currentEntry = null;
 
-function createSelectOptions(select, values) {
-  select.innerHTML = values.map(value => `<option value="${value}">${value}</option>`).join('');
-}
-
-function normalizeHandCode(rank1, rank2, suitedFlag) {
-  if (!rank1 || !rank2) return '';
-  const sameRank = rank1 === rank2;
-  if (sameRank) {
-    return `${rank1}${rank2}`;
+function normalizeRangeData(data) {
+  const normalized = { ...data };
+  if (!Array.isArray(normalized.entries)) normalized.entries = [];
+  if (!normalized.schemaVersion) normalized.schemaVersion = '1.0-ranges-only';
+  if (!normalized.source) {
+    normalized.source = {
+      name: 'Unknown source',
+      author: 'Unknown',
+      url: '',
+      retrieved: '',
+      type: 'Ranges-only dataset'
+    };
   }
-  const sorted = ranks.indexOf(rank1) <= ranks.indexOf(rank2)
-    ? [rank1, rank2]
-    : [rank2, rank1];
-  const suited = suitedFlag === 's' ? 's' : 'o';
-  return `${sorted[0]}${sorted[1]}${suited}`;
-}
-
-function getSelectedHand() {
-  return normalizeHandCode(rank1Select.value, rank2Select.value, suit1Select.value);
-}
-
-function renderSituationOptions() {
-  if (!rangeData) return;
-  positionSelect.innerHTML = rangeData.positions
-    .map(position => `<option value="${position}">${position}</option>`)
-    .join('');
-  situationSelect.innerHTML = rangeData.situations
-    .map(sit => `<option value="${sit.id}">${sit.description}</option>`)
-    .join('');
-  updateActionButtons();
-}
-
-function updateActionButtons() {
-  const situationId = situationSelect.value;
-  const situation = rangeData?.situations?.find(item => item.id === situationId);
-  if (!situation) return;
-  if (situation.position && rangeData.positions.includes(situation.position)) {
-    positionSelect.value = situation.position;
+  if (!normalized.coverage) {
+    normalized.coverage = {
+      situationsIncluded: [],
+      situationsNotIncluded: [],
+      evDataAvailable: false,
+      evNote: 'Dataset auto-normalized by the app.'
+    };
   }
-  actionsContainer.innerHTML = actions
-    .map(action => {
-      const disabled = situation.allowedActions.includes(action) ? '' : 'disabled';
-      return `<button data-action="${action}" ${disabled}>${action.toUpperCase()}</button>`;
-    })
-    .join('');
+  if (!Array.isArray(normalized.positions)) {
+    normalized.positions = [...new Set(normalized.entries.map(e => e.position).filter(Boolean))];
+  }
+  if (!Array.isArray(normalized.situations)) {
+    const situationMap = {};
+    normalized.entries.forEach(entry => {
+      if (!entry.situation) return;
+      if (!situationMap[entry.situation]) {
+        situationMap[entry.situation] = {
+          id: entry.situation,
+          description: entry.situation,
+          position: entry.position || '',
+          allowedActions: [...new Set((entry.decisions || []).map(d => d.action))]
+        };
+      }
+    });
+    normalized.situations = Object.values(situationMap);
+  }
+  return normalized;
 }
 
-function findEntry(position, situation, hand) {
-  return rangeData?.entries?.find(entry =>
-    entry.position === position &&
-    entry.situation === situation &&
-    entry.hand === hand
-  );
+function isValidRangeData(data) {
+  return data && Array.isArray(data.entries) && data.entries.length > 0;
+}
+
+function renderDatasetStatus() {
+  const count = rangeData?.entries?.length || 0;
+  const loadedName = rangeData?.schemaVersion ? rangeData.schemaVersion : 'unknown dataset';
+  datasetSummary.textContent = `Loaded ${count} entries from ${loadedName}.`;
+}
+
+function pickRandomEntry() {
+  if (!rangeData?.entries?.length) {
+    resultMessage.textContent = 'No entries available to study. Load a valid dataset.';
+    return;
+  }
+  currentEntry = rangeData.entries[Math.floor(Math.random() * rangeData.entries.length)];
+  renderCurrentEntry();
+}
+
+function renderCurrentEntry() {
+  if (!currentEntry) {
+    currentPosition.textContent = '—';
+    currentSituation.textContent = '—';
+    currentHand.textContent = '—';
+    actionsContainer.innerHTML = '';
+    resultMessage.textContent = 'Load a dataset or choose a file to begin.';
+    return;
+  }
+
+  currentPosition.textContent = currentEntry.position || '—';
+  currentSituation.textContent = currentEntry.situation || '—';
+  currentHand.textContent = currentEntry.hand || '—';
+  resultMessage.textContent = 'Choose the best action for this flash card.';
+  rangeInfo.innerHTML = '';
+  evTable.innerHTML = '';
+  renderActionButtons();
+}
+
+function renderActionButtons() {
+  if (!currentEntry?.decisions?.length) {
+    actionsContainer.innerHTML = '<div>No available actions for this hand.</div>';
+    return;
+  }
+  actionsContainer.innerHTML = currentEntry.decisions
+    .map(decision => `<button data-action="${decision.action}">${decision.action.toUpperCase()}</button>`)
+    .join('');
 }
 
 function formatRangeTable(entry) {
@@ -88,76 +122,32 @@ function formatRangeTable(entry) {
   `;
 }
 
-function hasEvData() {
-  return rangeData?.coverage?.evDataAvailable !== false;
-}
-
-function renderEvTable(entry, selectedAction) {
-  if (!entry?.decisions?.length) return '<div>No decision data available.</div>';
-  const selectedDecision = entry.decisions.find(d => d.action === selectedAction);
-  const resultLabel = selectedDecision ? selectedDecision.label : 'unknown';
-  const badgeClass = resultLabel === 'correct' ? 'correct' : resultLabel === 'mistake' ? 'mistake' : '';
-  const note = hasEvData()
-    ? ''
-    : '<div style="margin-top:12px;color:#cbd5e1;">EV data is not available for this dataset. Labels reflect membership in the published range.</div>';
-
-  const rows = entry.decisions
-    .map(decision => {
-      const isSelected = decision.action === selectedAction;
-      return `
-        <tr${isSelected ? ' style="font-weight:700"' : ''}>
-          <td>${decision.action.toUpperCase()}</td>
-          <td>${decision.label}</td>
-        </tr>`;
-    })
-    .join('');
-
-  const deltaText = selectedDecision
-    ? 'Action labels reflect whether the source range includes this play.'
-    : 'Selected action not in dataset.';
-
-  return `
-    <div class="status-badge"><span class="badge ${badgeClass}">${resultLabel.toUpperCase()}</span></div>
-    <div style="margin-top:12px;">${deltaText}</div>
-    ${note}
-    <table class="ev-table">
-      <thead><tr><th>Action</th><th>Label</th></tr></thead>
-      <tbody>${rows}</tbody>
-    </table>
-  `;
-}
-
-function showResult(selectedAction) {
-  const position = positionSelect.value;
-  const situation = situationSelect.value;
-  const hand = getSelectedHand();
-  if (!hand) {
-    resultMessage.textContent = 'Please choose two ranks.';
+function renderResult(action) {
+  if (!currentEntry) return;
+  const selectedDecision = currentEntry.decisions.find(d => d.action === action);
+  if (!selectedDecision) {
+    resultMessage.textContent = `Action ${action} is not valid for this hand.`;
     rangeInfo.innerHTML = '';
     evTable.innerHTML = '';
     return;
   }
-
-  const entry = findEntry(position, situation, hand);
-  if (!entry) {
-    const coverageNote = rangeData?.coverage?.situationsNotIncluded?.length
-      ? `This spot may not be covered by the dataset. Unsupported situations: ${rangeData.coverage.situationsNotIncluded.join(', ')}.`
-      : 'No dataset entry found for this hand and situation.';
-    resultMessage.textContent = `No dataset entry found for ${hand} in ${position} / ${situation}.`;
-    rangeInfo.innerHTML = `<div style="color:#f8d7da;">${coverageNote}</div>`;
-    evTable.innerHTML = '';
-    return;
-  }
-
-  resultMessage.textContent = `Hand: ${hand} — Position: ${position} — Situation: ${situation}`;
-  rangeInfo.innerHTML = formatRangeTable(entry);
-  evTable.innerHTML = renderEvTable(entry, selectedAction);
+  const badgeClass = selectedDecision.label === 'correct' ? 'correct' : 'mistake';
+  const labelText = selectedDecision.label.toUpperCase();
+  resultMessage.textContent = `You chose ${action.toUpperCase()}: ${labelText}`;
+  rangeInfo.innerHTML = formatRangeTable(currentEntry);
+  evTable.innerHTML = `
+    <div class="status-badge"><span class="badge ${badgeClass}">${labelText}</span></div>
+    <div style="margin-top:12px;color:#cbd5e1;">EV data is not available for this dataset. Labels reflect membership in the published range.</div>
+    <table class="ev-table">
+      <thead><tr><th>Action</th><th>Label</th></tr></thead>
+      <tbody>${currentEntry.decisions.map(d => `<tr${d.action === action ? ' style="font-weight:700"' : ''}><td>${d.action.toUpperCase()}</td><td>${d.label}</td></tr>`).join('')}</tbody>
+    </table>`;
 }
 
 function handleActionClick(event) {
   if (event.target.tagName !== 'BUTTON') return;
   const action = event.target.dataset.action;
-  showResult(action);
+  renderResult(action);
 }
 
 function handleFileLoad(event) {
@@ -166,12 +156,8 @@ function handleFileLoad(event) {
   const reader = new FileReader();
   reader.onload = () => {
     try {
-      rangeData = JSON.parse(reader.result);
-      renderSituationOptions();
-      loadStatus.textContent = `Loaded ranges from ${file.name}`;
-      resultMessage.textContent = 'Ranges loaded. Pick a situational hand and answer.';
-      rangeInfo.innerHTML = '';
-      evTable.innerHTML = '';
+      const json = JSON.parse(reader.result);
+      loadRangeData(json, file.name);
     } catch (error) {
       loadStatus.textContent = 'Error parsing ranges JSON file.';
       console.error(error);
@@ -180,15 +166,44 @@ function handleFileLoad(event) {
   reader.readAsText(file);
 }
 
+function loadRangeData(data, sourceName = 'external file') {
+  const normalized = normalizeRangeData(data);
+  if (!isValidRangeData(normalized)) {
+    loadStatus.textContent = `Loaded ${sourceName}, but no valid entries were found.`;
+    datasetSummary.textContent = '';
+    currentEntry = null;
+    renderCurrentEntry();
+    return;
+  }
+  rangeData = normalized;
+  loadStatus.textContent = `Loaded ranges from ${sourceName}.`;
+  renderDatasetStatus();
+  pickRandomEntry();
+}
+
+function attemptAutoLoad() {
+  if (window.location.protocol === 'file:') {
+    loadStatus.textContent = 'File protocol detected. Select a JSON file manually or use a local server.';
+    return;
+  }
+  fetch('preflop-ranges.json')
+    .then(response => {
+      if (!response.ok) throw new Error('Dataset not found');
+      return response.json();
+    })
+    .then(json => loadRangeData(json, 'preflop-ranges.json'))
+    .catch(() => {
+      loadStatus.textContent = 'Could not auto-load preflop-ranges.json. Select a JSON file manually.';
+    });
+}
+
 function initialize() {
-  createSelectOptions(rank1Select, ranks);
-  createSelectOptions(rank2Select, ranks);
-  createSelectOptions(positionSelect, ['UTG','UTG+1','MP','HJ','CO','BTN','SB','BB']);
-  createSelectOptions(situationSelect, ['utg-open','button-folded-around']);
   actionsContainer.addEventListener('click', handleActionClick);
-  situationSelect.addEventListener('change', updateActionButtons);
+  nextCardButton.addEventListener('click', pickRandomEntry);
+  reloadButton.addEventListener('click', attemptAutoLoad);
   rangesFileInput.addEventListener('change', handleFileLoad);
-  updateActionButtons();
+  renderCurrentEntry();
+  attemptAutoLoad();
 }
 
 initialize();

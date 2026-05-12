@@ -9,56 +9,35 @@
 <body>
   <main>
     <h1>GTO Preflop Trainer</h1>
-    <p>Load your preflop ranges JSON file, choose a position and situation, then select an answer. The app will display the relevant range and expected EV over 100 hands.</p>
+    <p>Flash-card style training for preflop situations. The app auto-loads `preflop-ranges.json` when available and lets you answer without choosing cards or positions manually.</p>
 
     <section class="panel">
       <h2>1. Load preflop ranges</h2>
       <input type="file" id="rangesFile" accept="application/json" />
+      <button id="reloadDataset">Reload dataset</button>
       <div id="loadStatus">No ranges file loaded.</div>
+      <div id="datasetSummary" class="hint"></div>
+      <div class="hint">If served from a local web server, the app will automatically load `preflop-ranges.json`.</div>
     </section>
 
     <section class="panel">
-      <h2>2. Select situation</h2>
-      <label>
-        Position
-        <select id="position"></select>
-      </label>
-      <label>
-        Situation
-        <select id="situation"></select>
-      </label>
-    </section>
-
-    <section class="panel">
-      <h2>3. Choose hole cards</h2>
-      <div class="card-row">
-        <label>
-          Card 1 Rank
-          <select id="rank1"></select>
-        </label>
-        <label>
-          Card 1 Suit
-          <select id="suit1">
-            <option value="s">Suited</option>
-            <option value="o">Offsuit</option>
-          </select>
-        </label>
-        <label>
-          Card 2 Rank
-          <select id="rank2"></select>
-        </label>
+      <h2>2. Flash card</h2>
+      <div id="flashCard" class="flash-card">
+        <div><strong>Position:</strong> <span id="currentPosition">—</span></div>
+        <div><strong>Situation:</strong> <span id="currentSituation">—</span></div>
+        <div><strong>Hole cards:</strong> <span id="currentHand">—</span></div>
       </div>
-      <p class="hint">Note: Suited notation injects "s" only when rank1 & rank2 are unordered. The app normalizes hand codes like AKs, AKo, 77.</p>
+      <button id="nextCard" class="primary">Next hand</button>
     </section>
 
     <section class="panel">
-      <h2>4. Answer</h2>
+      <h2>3. Answer</h2>
       <div id="actions" class="actions"></div>
     </section>
 
     <section class="panel results">
       <h2>Result</h2>
-      <div id="resultMessage">Choose a card and action after loading the ranges file.</div>
+      <div id="resultMessage">Load a dataset or choose a JSON file to begin.</div>
       <div id="rangeInfo"></div>
       <div id="evTable"></div>
     </section>
